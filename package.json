@@ -1,0 +1,15 @@
+{
+  "name": "@calendarts/sdk",
+  "version": "1.0.0",
+  "description": "Darts API client: PDC results, every visit and dart, player statistics, checkouts, rankings and forecasts. For Node, Deno, Bun and browsers, with types and without dependencies.",
+  "type": "module",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts", "endpoints.js"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "keywords": ["darts", "darts-api", "pdc", "sports-data", "sports-api", "statistics"],
+  "homepage": "https://calendarts.com/developers",
+  "repository": { "type": "git", "url": "git+https://github.com/Calendarts/calendarts-typescript.git" },
+  "license": "MIT"
+}
