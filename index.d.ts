@@ -389,6 +389,8 @@ export declare class Calendarts {
     level?: "pro" | "amateur";
     televised?: "true" | "false" | boolean;
     ranked?: "true" | "false" | boolean;
+    /** Where it is played: `DE`, `GB-ENG`; `GB` is all of the United Kingdom */
+    country?: string;
     /** Words of the name, venue or city, also with a year: `german darts championship 2026` */
     q?: string;
     /** How many to a page, 100 at most */
@@ -435,6 +437,8 @@ export declare class Calendarts {
     matches: number;
     played: number;
     next_match: Match | null;
+    /** With its score, once it is played */
+    final: Match | null;
     /** null: not known yet, or a private person */
     runner_up: Player | null;
     /** Pounds */
@@ -603,7 +607,7 @@ export declare class Calendarts {
   getSeries(series: "world-championship" | "premier-league" | "world-matchplay" | "world-grand-prix" | "uk-open" | "grand-slam" | "european-championship" | "players-championship-finals" | "world-masters" | "european-open" | "world-cup" | "world-series" | "european-tour" | "players-championship" | "womens-series" | "womens-world-matchplay" | "world-youth-championship" | "challenge-tour" | "development-tour" | "q-school" | "modus" | "north-american-championship" | "champions-league", options?: {
     /** Only the editions of this year. The World Championship has the year of its final */
     year?: number;
-    /** How many editions, the newest first */
+    /** How many of those that are over, the newest first. Those ahead stand before them */
     limit?: number;
   }): Promise<Answer<{
     series: string;
@@ -794,6 +798,10 @@ export declare class Calendarts {
     player?: string | number;
     /** Together with `player`: only their meetings */
     opponent?: string | number;
+    /** `Final`, `Semi-Final`, `Quarter-Final`, `Last 16`; together with a player or an event. With a player it gives all their finals, won and lost */
+    round?: string;
+    /** Only with a player: `major` for the big events, `euro`, `premier`, `floor` */
+    kind?: "major" | "premier" | "world" | "euro" | "floor" | "women" | "youth" | "second" | "qualifier" | "modus" | "seniors" | "other";
     status?: "scheduled" | "live" | "result" | "cancelled" | "postponed" | "walkover";
     level?: "pro" | "amateur";
     /** Newest first, unless days ahead are asked for */
@@ -1024,6 +1032,7 @@ export declare class Calendarts {
       name: string;
       place: number;
       of: number;
+      /** Pounds or points, see `unit` */
       value: number | null;
       unit: "pounds" | "points";
     }[];
@@ -1289,6 +1298,8 @@ export declare class Calendarts {
       played: number;
       won: number;
       lost: number;
+      /** In the league of the Premier League and in groups */
+      drawn: number;
       last_met: unknown;
     }[];
   }>>;
@@ -1379,9 +1390,11 @@ export declare class Calendarts {
       /** Pounds or points, see `unit` */
       value: number;
       official_place: number;
+      /** Pounds */
       official_value: number;
-      /** At the running event, for certain */
+      /** Pounds at the running event, for certain */
       won: number;
+      /** Pounds of two years ago */
       drops: number;
       still_in: boolean;
     }[];
@@ -1422,6 +1435,7 @@ export declare class Calendarts {
     players: {
       place: number;
       player: Player;
+      /** Pounds */
       money: number;
       /** `second-year`: below the cut, but the card is valid for another year */
       state: "safe" | "second-year" | "out";
