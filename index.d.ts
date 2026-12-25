@@ -249,6 +249,7 @@ export interface ListedPlayer {
 }
 export interface Match {
   id: number;
+  /** `live`: being played, by the schedule or because a source says so */
   status: "scheduled" | "live" | "result" | "cancelled" | "postponed" | "walkover";
   /** ISO 8601 in UTC. For events before about 2018 often only the day is right */
   starts_at: unknown;
@@ -342,7 +343,7 @@ export interface Series {
 export interface Side {
   /** null: not known yet, or a private person */
   player: Player | null;
-  /** Sets or legs, see `format.unit` */
+  /** Sets or legs, see `format.unit`. null: not played, or won without a score that anybody published */
   score: number | null;
   /** null: not over */
   won: unknown;
@@ -388,7 +389,7 @@ export declare class Calendarts {
     level?: "pro" | "amateur";
     televised?: "true" | "false" | boolean;
     ranked?: "true" | "false" | boolean;
-    /** Part of the name, venue or city */
+    /** Words of the name, venue or city, also with a year: `german darts championship 2026` */
     q?: string;
     /** How many to a page, 100 at most */
     limit?: number;
@@ -562,7 +563,8 @@ export declare class Calendarts {
     }[];
     players: {
       player: Player;
-      money: number;
+      /** Pounds. null: what the round, or the title, paid is not known */
+      money: number | null;
       reached: string;
       still_in: boolean;
       champion: boolean;
@@ -594,11 +596,16 @@ export declare class Calendarts {
    */
   listSeries(): Promise<Answer<Series[]>>;
   /**
-   * Every winner of an event. All editions of one event with winner, runner-up and the score of the final, and who won it most often.
+   * Every winner of an event. The editions of one event with winner, runner-up and the score of the final, the newest first, and who won it most often. `most_titles` counts all years, also when `editions` is cut. A title of the Premier League is its finals night; the nights before it are editions too.
    *
    * GET /v1/series/{series}
    */
-  getSeries(series: "world-championship" | "premier-league" | "world-matchplay" | "world-grand-prix" | "uk-open" | "grand-slam" | "european-championship" | "players-championship-finals" | "world-masters" | "european-open" | "world-cup" | "world-series" | "european-tour" | "players-championship" | "womens-series" | "womens-world-matchplay" | "world-youth-championship" | "challenge-tour" | "development-tour" | "q-school" | "modus" | "north-american-championship" | "champions-league"): Promise<Answer<{
+  getSeries(series: "world-championship" | "premier-league" | "world-matchplay" | "world-grand-prix" | "uk-open" | "grand-slam" | "european-championship" | "players-championship-finals" | "world-masters" | "european-open" | "world-cup" | "world-series" | "european-tour" | "players-championship" | "womens-series" | "womens-world-matchplay" | "world-youth-championship" | "challenge-tour" | "development-tour" | "q-school" | "modus" | "north-american-championship" | "champions-league", options?: {
+    /** Only the editions of this year. The World Championship has the year of its final */
+    year?: number;
+    /** How many editions, the newest first */
+    limit?: number;
+  }): Promise<Answer<{
     series: string;
     name: string;
     about: string;
@@ -610,8 +617,10 @@ export declare class Calendarts {
     most_titles: {
       player: Player;
       titles: number;
+      /** The World Championship has the year of its final */
       years: number[];
     }[];
+    editions_in_all: number;
     editions: {
       event: EventBrief;
       ends_on: string;
@@ -647,6 +656,126 @@ export declare class Calendarts {
     last: unknown;
     next: unknown;
   }[]>>;
+  /**
+   * Who plays today, when and where to watch. One day of darts in order of play: every professional event with its sessions, the starting times on your clock, results as they come, and with `country` who shows it there. `next_day` says when darts goes on, so an empty day has an answer too. Matches after the first of a session start when the one before is over, so their times are an estimate.
+   *
+   * GET /v1/schedule
+   */
+  getSchedule(options?: {
+    /** Without it today, in `timezone` */
+    date?: string;
+    /** Decides where the day begins and ends, and gives `local_time`: `Europe/Berlin`, `America/New_York` */
+    timezone?: string;
+    /** Adds TV and streams of this country: `GB`, `DE`, `NL` */
+    country?: string;
+  }): Promise<Answer<{
+    date: string;
+    timezone: string;
+    matches: number;
+    /** The biggest first */
+    events: {
+      event: EventBrief;
+      sessions: {
+        starts_at: string;
+        /** `19:30`, in `timezone` */
+        local_time: string;
+        matches: {
+          id: number;
+          /** `live`: being played, by the schedule or because a source says so */
+          status: "scheduled" | "live" | "result" | "cancelled" | "postponed" | "walkover";
+          /** ISO 8601 in UTC. For events before about 2018 often only the day is right */
+          starts_at: unknown;
+          event: EventBrief;
+          round: unknown;
+          board: unknown;
+          format: Format;
+          /** Always two, always in the same order as in every other answer about this match */
+          sides: [Side, Side];
+          /** The side that won: 1 or 2 */
+          winner: 1 | 2 | null;
+          url: unknown;
+          local_time: string;
+        }[];
+      }[];
+      /** A stream for nearly everywhere */
+      worldwide: {
+        channel: string;
+        url: unknown;
+        not_in: string[];
+        note: unknown;
+      } | null;
+      /** Empty without `country`, or when we do not know of any */
+      channels: Channel[];
+    }[];
+    /** The next day with darts after this one. null: none is known yet */
+    next_day: unknown;
+    tv_checked_on: string;
+  }>>;
+  /**
+   * Who is in it. The field of an event: every player with the place in the world ranking and in our form rating, how far they came, and who is still in. Those who came furthest stand first, then by world ranking. Empty until the draw or the first matches are known.
+   *
+   * GET /v1/events/{event}/players
+   */
+  listEventPlayers(event: string | number, options?: {
+    /** `true`: only those who can still win it */
+    still_in?: "true" | "false" | boolean;
+    /** Only players of this country */
+    country?: string;
+  }): Promise<Answer<{
+    event: EventBrief;
+    players_in_all: number;
+    still_in: number;
+    players: {
+      player: Player;
+      world_ranking: number | null;
+      /** In our form rating */
+      rating_place: number | null;
+      won: number;
+      lost: number;
+      /** The last round they have a match in */
+      reached: string;
+      /** null: the groups are not decided yet */
+      still_in: unknown;
+      champion: boolean;
+      next_match: {
+        id: number;
+        starts_at: unknown;
+        against: Player | null;
+      } | null;
+    }[];
+  }>>;
+  /**
+   * The road to the title. Whom a player would meet on the way to the final: for every round still to be won the possible opponents, how likely each of them is, and the chance to beat them. Worked out from the draw and our form rating, new after every match. `null` when the draw is not made, when there is a new draw after every round, or when the event is over.
+   *
+   * GET /v1/events/{event}/path/{player}
+   */
+  getEventPath(event: string | number, player: string | number): Promise<Answer<{
+    event: EventBrief;
+    player: Player;
+    still_in: boolean;
+    /** Chance to win the event, from 0 to 1 */
+    title: number | null;
+    rounds: {
+      round: string;
+      format: {
+        best_of: number | null;
+        unit: "legs" | "sets";
+      };
+      /** Chance to play in this round, from 0 to 1 */
+      gets_there: number | null;
+      /** Chance to win the match in this round, from 0 to 1 */
+      wins_it: number | null;
+      possible_opponents: number;
+      /** The eight most likely */
+      opponents: {
+        player: Player;
+        /** Chance that it is this one, from 0 to 1 */
+        chance: number | null;
+        /** Chance to beat them, from 0 to 1 */
+        beats: number | null;
+      }[];
+    }[];
+  } | null>>;
   /**
    * List matches. Results and fixtures by day, event, player or pair. Without any of these it answers with the matches of yesterday, today and tomorrow. A span of days can be 92 days long, unless there is a player or an event as well.
    *
@@ -692,6 +821,7 @@ export declare class Calendarts {
    */
   getMatch(match: string | number): Promise<Answer<{
     id: number;
+    /** `live`: being played, by the schedule or because a source says so */
     status: "scheduled" | "live" | "result" | "cancelled" | "postponed" | "walkover";
     /** ISO 8601 in UTC. For events before about 2018 often only the day is right */
     starts_at: unknown;
@@ -850,7 +980,7 @@ export declare class Calendarts {
     cursor?: string;
   }): Promise<Answer<ListedPlayer[]>>;
   /**
-   * One player. Who it is and where they stand: nickname, walk-on song, darts, Tour Card years, places in all rankings, titles, nine-darters, form. The birthday of anybody under 18 is left out.
+   * One player. Who it is and where they stand: next match, nickname, walk-on song, darts, Tour Card years, places in all rankings, titles, nine-darters, form. The birthday of anybody under 18 is left out.
    *
    * GET /v1/players/{player}
    */
@@ -861,6 +991,8 @@ export declare class Calendarts {
     country: unknown;
     /** The page on calendarts.com */
     url: string;
+    /** The one being played, or the next one. null: none is known yet */
+    next_match: Match | null;
     nickname: unknown;
     country_name: unknown;
     born_on: unknown;
@@ -1352,6 +1484,10 @@ export declare class Calendarts {
     year?: number;
     /** Leaves out whoever played less */
     min_matches?: number;
+    /** `true`: only holders of a Tour Card of today. Without it players of the women's, youth and second tours stand in the list too */
+    tour_card?: "true" | "false" | boolean;
+    /** `NL`, `GB-ENG` */
+    country?: string;
     /** How many to a page, 100 at most */
     limit?: number;
     /** `page.next` of the page before */
@@ -1388,11 +1524,15 @@ export declare class Calendarts {
     rate: number | null;
   }[]>>;
   /**
-   * Records. `nine-darters`: Every perfect leg whose throws we have, newest first. `checkouts-of-170`: Every time the highest finish was hit, newest first. `averages`: In matches of six won legs or three won sets at least. `most-maximums`: By one player in one match.
+   * Records. `nine-darters`: Every perfect leg whose throws we have, newest first. `checkouts-of-170`: Every time the highest finish was hit, as far as we have the throws, newest first. `averages`: The sixty best, in matches of six won legs or three won sets at least. `most-maximums`: The forty best of one player in one match.
    *
    * GET /v1/records/{record}
    */
   getRecords(record: "nine-darters" | "checkouts-of-170" | "averages" | "most-maximums", options?: {
+    /** Only those of this player: number, address or name */
+    player?: string | number;
+    /** Only those of this year */
+    year?: number;
     /** How many to a page, 100 at most */
     limit?: number;
     /** `page.next` of the page before */
@@ -1478,7 +1618,198 @@ export declare class Calendarts {
     best: Player | null;
   }[]>>;
   /**
-   * Search. Players, events and series by a part of their name. The quickest way from a name to a number.
+   * Under pressure. How a player does when it is close: matches that went to the last leg or set, comebacks from three or more legs behind and leads of three lost, wins without losing a leg or set, and the same against them. All professional matches with a score; comebacks only from matches in legs whose legs we know one by one.
+   *
+   * GET /v1/players/{player}/clutch
+   */
+  getPlayerClutch(player: string | number, options?: {
+    /** Only this year */
+    year?: number;
+  }): Promise<Answer<{
+    player: Player;
+    matches: number;
+    wins: number;
+    /** Matches won, from 0 to 1 */
+    win_rate: number | null;
+    /** The last leg or set decided */
+    deciders: {
+      played: number;
+      won: number;
+      /** Deciders won, from 0 to 1 */
+      rate: number | null;
+      in_sets: {
+        played: number;
+        won: number;
+      };
+    };
+    /** Won to nothing, in matches of three or more to win */
+    without_loss: number;
+    /** Lost to nothing */
+    without_win: number;
+    comebacks: {
+      /** Matches in legs that are known leg by leg */
+      matches: number;
+      from_three_behind: number;
+      lost_from_three_ahead: number;
+      biggest: {
+        match: Match;
+        behind_by: number;
+      } | null;
+    };
+    last_deciders: Match[];
+  }>>;
+  /**
+   * Compare players. Two to six players side by side in one answer: ranking, prize money, form, titles, nine-darters, and the figures of this season and of the whole career. For two of them and their meetings see /head-to-head.
+   *
+   * GET /v1/compare
+   */
+  comparePlayers(options: {
+    /** Names, numbers or addresses, with commas between them: `luke-littler,luke-humphries,gerwyn-price` */
+    players: string | string[];
+  }): Promise<Answer<{
+    player: Player;
+    /** Newest first: `WWLWW` */
+    last_ten: string;
+    rank: number | null;
+    /** Pounds in the world ranking */
+    prize_money: number | null;
+    /** Our form rating, see /rankings/form */
+    rating: unknown;
+    season_average: unknown;
+    career_average: unknown;
+    /** Events of the PDC won, on every tour and every night of the Premier League */
+    titles: number;
+    season: number;
+    born_on: unknown;
+    tour_card: unknown;
+    /** Pounds */
+    career_prize_money: number | null;
+    /** Senior tour */
+    titles_counted_by_pdc: number | null;
+    nine_darters: number | null;
+    this_season: Figures | null;
+    career: Figures | null;
+  }[]>>;
+  /**
+   * Walk-on songs. What is played when a player walks on, for everybody of the tour whose song we know, the best earners first.
+   *
+   * GET /v1/walk-on-songs
+   */
+  listWalkOnSongs(options?: {
+    /** Part of the song, the artist or the name of the player */
+    q?: string;
+    country?: string;
+    /** How many to a page, 100 at most */
+    limit?: number;
+    /** `page.next` of the page before */
+    cursor?: string;
+  }): Promise<Answer<{
+    player: Player;
+    nickname: unknown;
+    song: string;
+  }[]>>;
+  /**
+   * On this day. What happened on a day of the year: big finals of the PDC, nine-darters whose throws we have, and birthdays of players. Something to post every morning. Birthdays of anybody under 18 are left out.
+   *
+   * GET /v1/on-this-day
+   */
+  getOnThisDay(options?: {
+    /** Month and day: `01-03`. Without it today in London */
+    day?: string;
+  }): Promise<Answer<{
+    day: string;
+    /** Newest first */
+    finals: Match[];
+    nine_darters: {
+      player: Player;
+      /** null: not known yet, or a private person */
+      against: Player | null;
+      event: EventBrief;
+      round: unknown;
+      at: unknown;
+      match: number;
+      value: number;
+      won: unknown;
+    }[];
+    /** The best earners first */
+    birthdays: {
+      player: Player;
+      born_on: string;
+      /** This year */
+      turns: number;
+    }[];
+  }>>;
+  /**
+   * A year in numbers. One year of the PDC on one page: who won the big events, who won most, the best averages, most 180s and wins, and every nine-darter whose throws we have.
+   *
+   * GET /v1/seasons/{year}
+   */
+  getSeason(year: number): Promise<Answer<{
+    year: number;
+    /** The year is not over */
+    so_far: boolean;
+    matches: number;
+    events: number;
+    /** Of senior events */
+    different_winners: number;
+    /** Majors and World Series, in the order of the year */
+    big_events: {
+      event: EventBrief;
+      /** null: not known yet, or a private person */
+      winner: Player | null;
+    }[];
+    /** Senior events: majors, Premier League nights, World Series, European Tour, Players Championship */
+    most_titles: {
+      place: number;
+      player: Player;
+      value: number;
+    }[];
+    /** Over the year, from the throws, with 150 legs at least */
+    best_averages: {
+      place: number;
+      player: Player;
+      value: number;
+    }[];
+    /** 180s in matches whose throws we have */
+    most_maximums: {
+      place: number;
+      player: Player;
+      value: number;
+    }[];
+    most_wins: {
+      place: number;
+      player: Player;
+      value: number;
+    }[];
+    nine_darters: {
+      player: Player;
+      /** null: not known yet, or a private person */
+      against: Player | null;
+      event: EventBrief;
+      round: unknown;
+      at: unknown;
+      match: number;
+      value: number;
+      won: unknown;
+    }[];
+  }>>;
+  /**
+   * The words of darts. What checkout, bogey number, Tour Card or madhouse mean, in plain English. For tooltips, for newcomers, and for programs that have to explain darts.
+   *
+   * GET /v1/glossary
+   */
+  getGlossary(options?: {
+    /** Part of a word or its meaning */
+    q?: string;
+  }): Promise<Answer<{
+    term: string;
+    also: unknown;
+    means: string;
+    topic: string;
+    url: string;
+  }[]>>;
+  /**
+   * Search. Players, events and series by words of their name, events also by year, venue and city: `littler`, `uk open 2025`, `alexandra palace`. The quickest way from a name to a number.
    *
    * GET /v1/search
    */
@@ -1614,5 +1945,5 @@ export declare class Calendarts {
     problem: unknown;
   }>>;
 }
-export type Listed = 'listEvents' | 'listEventMatches' | 'listVenues' | 'listMatches' | 'listPlayers' | 'getLiveRanking' | 'getFormRanking' | 'getRanking' | 'getLeaderboard' | 'getDoublesLeaderboard' | 'getRecords' | 'listChanges';
+export type Listed = 'listEvents' | 'listEventMatches' | 'listVenues' | 'listMatches' | 'listPlayers' | 'getLiveRanking' | 'getFormRanking' | 'getRanking' | 'getLeaderboard' | 'getDoublesLeaderboard' | 'getRecords' | 'listWalkOnSongs' | 'listChanges';
 export default Calendarts;
