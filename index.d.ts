@@ -661,7 +661,7 @@ export declare class Calendarts {
     next: unknown;
   }[]>>;
   /**
-   * Who plays today, when and where to watch. One day of darts in order of play: every professional event with its sessions, the starting times on your clock, results as they come, and with `country` who shows it there. `next_day` says when darts goes on, so an empty day has an answer too. Matches after the first of a session start when the one before is over, so their times are an estimate.
+   * Who plays today, when and where to watch. One day of darts in order of play, on your clock: every professional event with its sessions, the starting times on your clock, results as they come, and with `country` who shows it there. `next_day` says when darts goes on, so an empty day has an answer too. A session belongs to the day it begins, also when it goes on after midnight where you are. Matches after the first of a session start when the one before is over, so their times are an estimate.
    *
    * GET /v1/schedule
    */
@@ -699,6 +699,8 @@ export declare class Calendarts {
           winner: 1 | 2 | null;
           url: unknown;
           local_time: string;
+          /** The day after `date` for what starts past midnight */
+          local_date: string;
         }[];
       }[];
       /** A stream for nearly everywhere */
