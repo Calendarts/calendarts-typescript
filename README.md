@@ -6,7 +6,7 @@ The [Calendarts darts API](https://calendarts.com/developers) as one small libra
 npm install github:Calendarts/calendarts-typescript
 ```
 
-A key is free, no card: <https://calendarts.com/account/api>
+Begin with a free key, no card: <https://calendarts.com/account/api>
 
 ```js
 import { Calendarts } from '@calendarts/sdk';

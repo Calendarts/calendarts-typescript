@@ -1883,7 +1883,7 @@ export declare class Calendarts {
    */
   getUsage(): Promise<Answer<{
     plan: string;
-    /** All endpoints are open to every plan for now */
+    /** True: all endpoints are open to every plan for now */
     everything_free: boolean;
     month: {
       used: number;
@@ -1899,7 +1899,7 @@ export declare class Calendarts {
     }[];
   }>>;
   /**
-   * Plans. What the plans allow. For now there is one, it is free, and everything is in it. Needs no key.
+   * Plans. What the plans cost and allow. Prices are in US dollars, without the tax of your country. All plans reach back to 1992. Needs no key.
    *
    * GET /v1/plans
    */
@@ -1910,7 +1910,11 @@ export declare class Calendarts {
     requests_per_month: number;
     keys: number;
     webhooks: number;
-    price: string;
+    /** How many of the endpoints it opens */
+    endpoints: number;
+    usd_per_month: number;
+    usd_per_year: number;
+    can_be_bought: boolean;
   }[]>>;
   /**
    * Your webhooks. All addresses we call for you, and how it goes.
