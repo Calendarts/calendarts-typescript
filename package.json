@@ -9,7 +9,7 @@
   "sideEffects": false,
   "engines": { "node": ">=18" },
   "keywords": ["darts", "darts-api", "pdc", "sports-data", "sports-api", "statistics"],
-  "homepage": "https://calendarts.com/developers",
+  "homepage": "https://calendarts.com/darts-api",
   "repository": { "type": "git", "url": "git+https://github.com/Calendarts/calendarts-typescript.git" },
   "license": "MIT"
 }

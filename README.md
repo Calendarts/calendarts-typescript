@@ -1,6 +1,6 @@
 # Calendarts for JavaScript and TypeScript
 
-The [Calendarts darts API](https://calendarts.com/developers) as one small library: results since 1992, every visit and dart where a source has them, player statistics, checkouts, rankings, TV channels and forecasts. With types, without dependencies. Runs in Node 18 and newer, Deno, Bun and browsers.
+The [Calendarts darts API](https://calendarts.com/darts-api) as one small library: results since 1992, every visit and dart where a source has them, player statistics, checkouts, rankings, TV channels and forecasts. With types, without dependencies. Runs in Node 18 and newer, Deno, Bun and browsers.
 
 ```bash
 npm install github:Calendarts/calendarts-typescript
