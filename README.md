@@ -37,6 +37,7 @@ console.log(data.forecast?.chance, data.forecast?.likely_scores);
   for await (const { data } of darts.pages('listEvents', { series: 'european-tour' })) console.log(data.length);
   ```
 - **Errors** are a `CalendartsError` with `status`, `code`, a message that says what to do, and `requestId`. When you are too fast or the API is busy, the library waits and tries again by itself, twice.
+- **Every dart live.** At the television events of the PDC a WebSocket sends each dart as it is thrown, in the plans Pro and Business: [how it works](https://calendarts.com/darts-api/live), [an example](https://github.com/Calendarts/darts-api/blob/main/node/live.mjs).
 - **`darts.left`** is what is left of the month.
 
 ## Webhooks

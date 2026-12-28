@@ -247,6 +247,81 @@ export interface ListedPlayer {
   /** Pounds */
   career_prize_money: number | null;
 }
+export interface LiveLeg {
+  /** null where no sets are played */
+  set: number | null;
+  leg: number;
+  /** Whose turn it is. null: the leg is over, or nobody has thrown in it yet */
+  to_throw: 1 | 2 | null;
+  visits: {
+    side: 1 | 2;
+    /** `T20`, `D16`, `5`, `25`, `Bull`, `Miss` */
+    darts: string[];
+    score: number;
+    left: number;
+    bust: boolean;
+    /** false: this visit goes on, more darts follow */
+    done: boolean;
+  }[];
+}
+export interface LiveScore {
+  id: number;
+  /** `over`: the last dart is thrown, and the result follows */
+  status: "live" | "over";
+  starts_at: unknown;
+  event: {
+    id: number;
+    name: string;
+  };
+  round: unknown;
+  format: {
+    best_of: number | null;
+    unit: "sets" | "legs";
+  };
+  sides: [{
+    player: {
+      id: number;
+      name: string;
+      country: unknown;
+    };
+    /** Sets, or legs where no sets are played */
+    score: number;
+    /** Points left in the leg on the board, from 501. null, like the three below: only sets and legs are known of this match */
+    left: number | null;
+    /** Three darts, over the match so far */
+    average: unknown;
+    /** 180s */
+    maximums: number | null;
+    /** null as well while no leg is won */
+    highest_checkout: number | null;
+  }, {
+    player: {
+      id: number;
+      name: string;
+      country: unknown;
+    };
+    /** Sets, or legs where no sets are played */
+    score: number;
+    /** Points left in the leg on the board, from 501. null, like the three below: only sets and legs are known of this match */
+    left: number | null;
+    /** Three darts, over the match so far */
+    average: unknown;
+    /** 180s */
+    maximums: number | null;
+    /** null as well while no leg is won */
+    highest_checkout: number | null;
+  }];
+  /** Legs of every set, the running one last. Empty where no sets are played */
+  sets: {
+    legs: [number, number];
+    /** When we saw the set end. null: it goes on, or nobody saw it */
+    ended_at: unknown;
+  }[];
+  /** The leg on the board, dart by dart. After its last dart it stays until the first of the next. From Hobby on; null on Free, and where only sets and legs are known */
+  leg: LiveLeg | null;
+  winner: 1 | 2 | null;
+  changed_at: string;
+}
 export interface Match {
   id: number;
   /** `live`: being played, by the schedule or because a source says so */
@@ -261,6 +336,13 @@ export interface Match {
   sides: [Side, Side];
   /** The side that won: 1 or 2 */
   winner: 1 | 2 | null;
+  /** What we have of the throws. Look here before you ask for them */
+  has: {
+    /** Whether /legs and /visits have something */
+    legs: boolean;
+    /** Whether the single darts are in it */
+    darts: boolean;
+  };
   url: unknown;
 }
 export interface MatchStats {
@@ -456,6 +538,8 @@ export declare class Calendarts {
   listEventMatches(event: string | number, options?: {
     /** As in `rounds`: `Final`, `Last 32` */
     round?: string;
+    /** true: only matches whose throws are known, so that /legs and /visits have something. false: only the others */
+    throws?: "true" | "false" | boolean;
     /** How many to a page, 100 at most */
     limit?: number;
     /** `page.next` of the page before */
@@ -697,6 +781,13 @@ export declare class Calendarts {
           sides: [Side, Side];
           /** The side that won: 1 or 2 */
           winner: 1 | 2 | null;
+          /** What we have of the throws. Look here before you ask for them */
+          has: {
+            /** Whether /legs and /visits have something */
+            legs: boolean;
+            /** Whether the single darts are in it */
+            darts: boolean;
+          };
           url: unknown;
           local_time: string;
           /** The day after `date` for what starts past midnight */
@@ -806,6 +897,8 @@ export declare class Calendarts {
     kind?: "major" | "premier" | "world" | "euro" | "floor" | "women" | "youth" | "second" | "qualifier" | "modus" | "seniors" | "other";
     status?: "scheduled" | "live" | "result" | "cancelled" | "postponed" | "walkover";
     level?: "pro" | "amateur";
+    /** true: only matches whose throws are known, so that /legs and /visits have something. false: only the others */
+    throws?: "true" | "false" | boolean;
     /** Newest first, unless days ahead are asked for */
     order?: "newest" | "oldest";
     /** How many to a page, 100 at most */
@@ -814,11 +907,12 @@ export declare class Calendarts {
     cursor?: string;
   }): Promise<Answer<Match[]>>;
   /**
-   * What is on now. Matches being played, what comes next, and what ended in the last six hours. A result is here two to thirteen minutes after the last dart; between matches ask once a minute, more often brings nothing new. A webhook for `match.finished` saves you the asking.
+   * What is on now. Matches being played, what comes next, and what ended in the last six hours. `scores` has the match on stage at the television events of the PDC: sets, legs, points left, averages and 180s, and from Hobby on the leg on the board with every dart (`leg`). Other events have results only. The result itself is in `just_finished` a minute or some after the last dart. While somebody plays, ask every ten seconds at most. Pro and Business have every dart without asking, over `wss://live.calendarts.com`; a webhook for `match.finished` tells you of results.
    *
    * GET /v1/live
    */
   getLive(): Promise<Answer<{
+    scores: LiveScore[];
     on: Match[];
     next: Match[];
     just_finished: Match[];
@@ -843,6 +937,13 @@ export declare class Calendarts {
     sides: [Side, Side];
     /** The side that won: 1 or 2 */
     winner: 1 | 2 | null;
+    /** What we have of the throws. Look here before you ask for them */
+    has: {
+      /** Whether /legs and /visits have something */
+      legs: boolean;
+      /** Whether the single darts are in it */
+      darts: boolean;
+    };
     url: unknown;
     venue: unknown;
     city: unknown;
@@ -856,11 +957,6 @@ export declare class Calendarts {
       agree: number;
       differ: number;
     };
-    /** Whether /legs and /visits have something, and single darts */
-    has: {
-      legs: boolean;
-      darts: boolean;
-    };
   }>>;
   /**
    * Leg by leg. Who began and who won each leg, in how many darts, with which checkout, and what the loser missed.
@@ -869,7 +965,7 @@ export declare class Calendarts {
    */
   getMatchLegs(match: string | number): Promise<Answer<Leg[]>>;
   /**
-   * Every visit, every dart. The whole match as it was thrown. `darts` are the single darts where a source has them: `T20`, `D16`, `5`, `25`, `Bull`, `Miss`, `Bounce-out`. After a bust they are often not recorded.
+   * Every visit, every dart. The whole match as it was thrown. `darts` are the single darts where a source has them: `T20`, `D16`, `5`, `25`, `Bull`, `Miss`, `Bounce-out`. After a bust they are often not recorded. Not every match has throws: `has` says so in every list, and `throws=true` leaves the others out.
    *
    * GET /v1/matches/{match}/visits
    */
